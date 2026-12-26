@@ -1,0 +1,29 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{4}{c}{Clean internal ($n=441$)} & Conflicting & JSIEC & Kaggle EDC \\
+\cmidrule(lr){2-5}
+Variant & Accuracy & 95\% CI & Macro F1 & ECE & ($n=90$) & ($n=386$) & ($n=3{,}159$) \\
+\midrule
+ResNet50, originals only & 0.839 & 0.803--0.873 & 0.847 & 0.098 & 0.267 & 0.630 & 0.389 \\
+ViT-B/16, originals only & 0.871 & 0.839--0.902 & 0.874 & 0.057 & 0.367 & 0.536 & 0.341 \\
+Concatenation, originals only & 0.823 & 0.789--0.859 & 0.812 & 0.043 & 0.478 & 0.624 & 0.368 \\
+Attention, originals only & 0.844 & 0.810--0.878 & 0.856 & 0.071 & 0.300 & 0.593 & 0.382 \\
+\quad + augmented copies & 0.914 & 0.887--0.941 & 0.919 & 0.052 & 0.278 & 0.583 & 0.411 \\
+\quad + class padding & 0.909 & 0.882--0.934 & 0.911 & 0.066 & 0.267 & 0.619 & 0.408 \\
+\quad + balanced sampling & 0.907 & 0.880--0.934 & 0.921 & 0.070 & 0.222 & 0.611 & 0.413 \\
+\quad + weight averaging (full single model) & 0.905 & 0.878--0.932 & 0.919 & 0.072 & 0.300 & 0.632 & 0.395 \\
+\quad + flip averaging & 0.900 & 0.871--0.927 & 0.904 & 0.060 & 0.278 & 0.630 & 0.398 \\
+\quad + three-fold ensemble & 0.918 & 0.893--0.943 & 0.931 & 0.051 & 0.322 & 0.648 & 0.402 \\
+\midrule
+Full model, concatenation for attention & 0.909 & 0.882--0.937 & 0.930 & 0.062 & 0.244 & 0.606 & 0.383 \\
+Full model without ViT (ResNet50) & 0.902 & 0.875--0.932 & 0.913 & 0.075 & 0.300 & 0.627 & 0.412 \\
+Full model without ResNet50 (ViT-B/16) & 0.912 & 0.884--0.939 & 0.923 & 0.066 & 0.300 & 0.624 & 0.349 \\
+Full model without balanced sampling & 0.902 & 0.873--0.930 & 0.914 & 0.066 & 0.300 & 0.622 & 0.405 \\
+\midrule
+Swin-T & 0.893 & 0.864--0.921 & 0.904 & 0.077 & 0.322 & 0.609 & 0.394 \\
+VGG16 & 0.850 & 0.816--0.882 & 0.851 & 0.060 & 0.456 & 0.666 & 0.402 \\
+\midrule
+R1: normalisation & 0.907 & 0.878--0.934 & 0.920 & 0.064 & 0.256 & 0.687 & 0.431 \\
+R2: normalisation and strong augmentation & 0.918 & 0.891--0.943 & 0.934 & 0.057 & 0.222 & 0.705 & 0.432 \\
+\bottomrule
+\end{tabular}%
