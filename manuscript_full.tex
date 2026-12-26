@@ -1,0 +1,296 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,amsmath,booktabs,graphicx,xcolor,lineno,setspace,placeins}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+\setstretch{1.5}
+\begin{document}
+\begin{center}{\Large\bfseries Conflicting duplicate labels and external validity in ten-class fundus image classification: an ablation study with a held-out test set\par}\end{center}
+\begin{center}Md Imam Hosen\\ Department of Computer Science and Engineering, University of Barishal, Barishal, Bangladesh\\ \texttt{mdimam.cse9.bu@gmail.com}\end{center}
+\linenumbers
+\section*{Abstract}
+Published accuracies on the ten-class Eye Disease Image Dataset are hard to compare, because studies differ in classes, splits and use of augmented copies. We trained a fusion of a residual network (ResNet50) and a Vision Transformer (ViT-B/16), and its variants on one fixed split, and scored each on an internal test set and two external datasets ($n=386$ and $n=3{,}159$). The dataset holds 464 groups of identical images filed under different classes, and 90 of our 531 internal test images had such a copy in the training pool. The full model scored 0.905 on the 441 unaffected images and 0.300 on the other 90. Adding augmented copies was the only component with a significant internal gain (7.0 percentage points, Holm-corrected $p=0.002$; mean 4.8 points over three training seeds), and fusion gave no detectable benefit over either backbone. Fundus cropping with illumination normalisation left internal accuracy unchanged but raised accuracy on the larger external set in each of three seeds (mean 0.403 to 0.436). Under a protocol fixed before evaluation, we confirmed this on the Retinal Fundus Multi-disease Image Dataset ($n=1{,}434$), which is expert-labelled and played no part in development. Normalisation raised accuracy from 0.580 to 0.629 (3.7 points, 95\% confidence interval 1.9 to 5.5), whereas a stronger augmentation chosen after earlier external results did not transfer. On this dataset, the handling of conflicting duplicates changed measured accuracy more than the architecture did, and internal accuracy did not identify the variant that worked best elsewhere.
+
+\noindent\textbf{Keywords:} Fundus photography; Label noise; Data leakage; External validation; Deep learning; Ablation study
+
+\section{Introduction}
+\subsection{Background}
+The Eye Disease Image Dataset contains 5,335 photographs from two hospitals in Bangladesh, labelled as nine eye diseases or healthy, together with 16,242 augmented copies \cite{sharmin2024}. Published accuracies on it differ widely. Rieck et al. report an accuracy of 0.773 (balanced accuracy 0.825) for ten classes with five-fold cross-validation \cite{rieck2025}, Gu et al. report 0.883 for nine classes \cite{gu2025}, and Cheng et al. report 0.961 for nine classes \cite{cheng2026}. The studies differ in class set, in split, and in whether augmented copies can enter the test set, so the figures cannot be ranked against one another.
+
+Test scores rise when related images fall on both sides of a split. For optical coherence tomography, Tampu et al. measured accuracy inflation of 5 to 30 percentage points from improper splitting \cite{tampu2022}, and leakage has been documented across many fields that use machine learning \cite{kapoor2023}. Label errors in test sets can also change which model appears best on a benchmark \cite{northcutt2021}. This dataset has a second problem. Sourav et al. recently showed that 942 of its images, in 464 groups, are exact copies filed under more than one diagnosis \cite{sourav2026}. They removed every conflicting group, trained on the remaining images, and tested the resulting models on other collections.
+
+Two questions remain for the ten-class task. It is not known how much each commonly added component (a second backbone, attention fusion, augmented copies, class balancing, weight averaging) contributes once related images are kept together, or whether gains seen on the internal test carry over to images from elsewhere. We study both. We train a ResNet50 and ViT-B/16 fusion model and its reduced variants on one fixed split, and we score every variant on an internal test set and on two external datasets. We then test the main finding on a third, expert-labelled dataset that played no part in development, under a protocol fixed in advance.
+
+This paper contributes:
+\begin{enumerate}
+\item a build-up and leave-one-out ablation in which every variant is also scored on two external datasets, with paired tests corrected for multiple comparisons;
+\item an evaluation of fundus cropping, illumination normalisation and stronger photometric augmentation as a response to the external performance drop, confirmed on a held-out expert-labelled dataset with a protocol fixed before evaluation and with code and data released;
+\item an account of how conflicting duplicates affect evaluation, including a split that keeps same-class duplicates together but still places the same pixels, under another label, in both training and test data.
+\end{enumerate}
+
+\subsection{Related work}
+Sharmin et al. released the dataset \cite{sharmin2024}. Later work has mostly compared architectures. Rieck et al. used a tailored convolutional model on all ten classes \cite{rieck2025}. Gu et al. combined a Swin Transformer with channel attention on nine classes \cite{gu2025}. Cheng et al. proposed a hybrid network and quadrupled the data by augmentation before dividing it into training and test sets \cite{cheng2026}, so transformed copies of one photograph could fall on both sides of the split.
+
+The work closest to ours is that of Sourav et al. \cite{sourav2026}, who audited exact duplicates, excluded pterygium, and evaluated convolutional ensembles and a glaucoma specialist on several external collections. We confirm their duplicate counts independently. Our study differs in keeping the ten-class task, in ablating a CNN--transformer fusion component by component, and in measuring every ablation variant on external data. They report higher external accuracy on JSIEC than we do, on a different subset of images and classes. Khan and Biswas compared six convolutional, transformer and Mamba models on the same dataset under identical conditions and found similar performance across the three families \cite{khan2026}. They criticised earlier studies for splitting after augmentation. Their own duplicate search compared images within each class and found 152 near-duplicate pairs. A search of that kind cannot find identical photographs filed under different classes, which make up most of the exact duplicates in this dataset.
+
+\section{Materials and Methods}
+\subsection{Development data}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{Fig1.pdf}
+\caption{Study design. Identical images were grouped by MD5 hash, but the split kept groups together only within a class, so 90 internal test images have an identical copy under another label in the training and validation pool. These are reported separately from the 441 clean test images.}\label{fig:method}
+\end{figure}
+
+Figure~\ref{fig:method} summarises the design. We grouped the 5,335 original files by the MD5 hash of their contents. They contain 4,851 unique images. Of these, 470 occur in more than one file, and 464 of the 470 occur under more than one class label, affecting 942 files. The most frequent conflicts are glaucoma with healthy (163 groups) and glaucoma with myopia (143 groups). By class, the share of files with a conflicting copy is highest for myopia (35.8\%), glaucoma (26.5\%) and macular scar (20.7\%). A classifier that gives identical pixels one answer can be correct on at most 91.0\% of the original files.
+
+Each augmented file was assigned to a parent original, by file name where names matched (5,335 files) and otherwise by the nearest perceptual hash within the class over eight flips and rotations (6,951 files). We excluded 3,956 augmented files whose nearest parent was too distant (2,965) or tied between splits (991).
+
+\subsection{Data split}
+Originals were divided 70/20/10 within each class, with identical files of the same class kept together. Augmented files followed their parent. Classes below 2,000 training or 400 validation images were filled with additional synthetic copies of images from the same split. The training and validation portions were then pooled and divided by three-fold grouped cross-validation. All single-model variants use the first fold, with 17,894 training and 8,947 validation images.
+
+The internal test set has 531 original images. It includes only two pterygium images, so results for that class carry almost no information. Grouping was applied separately within each class. As a result, 90 of the 531 test originals (16.9\%) have an exact copy in the training and validation pool under a different label. We therefore report internal results on the 441 test originals with no such copy, and show the other 90 separately.
+
+No patient identifiers are available, so images of one patient may occur in both training and test data.
+
+\subsection{External data}
+\begin{table}[t]
+\centering
+\caption{Images scored from each external dataset.}\label{tab:external}
+\begin{tabular}{lrr}
+\toprule
+Class & JSIEC & Kaggle EDC \\
+\midrule
+Central serous chorioretinopathy & 14 & -- \\
+Diabetic retinopathy & 103 & 1,097 \\
+Disc edema & 13 & -- \\
+Glaucoma & 13 & 1,000 \\
+Healthy & 37 & 1,062 \\
+Macular scar & 74 & -- \\
+Myopia & 54 & -- \\
+Retinal detachment & 56 & -- \\
+Retinitis pigmentosa & 22 & -- \\
+\midrule
+Total & 386 & 3,159 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We used the 1,000-image public JSIEC release \cite{cen2021} and the Kaggle Eye Diseases Classification set (Kaggle EDC) \cite{edc}, whose description says that its images were collected from several sources. Its cataract class has no counterpart in our data and was not used. Table~\ref{tab:external} lists the mapped classes. Neither set has a pterygium class that we could use. JSIEC maculopathy was mapped to macular scar, which is related but not identical, and JSIEC glaucoma images are labelled as possible glaucoma. We removed external images that matched a development original by MD5 or by a perceptual hash distance of at most 4, including mirrored versions (1 from JSIEC and 20 from Kaggle EDC), and 4 duplicate or conflicting files within JSIEC. External predictions are restricted to the classes present in each set.
+
+\subsection{Held-out dataset}
+After all development was finished, we evaluated the saved checkpoints on the Retinal Fundus Multi-disease Image Dataset (RFMiD) \cite{pachade2021}, whose labels were assigned by retinal specialists. RFMiD was not used for any design choice. The protocol, including the class mapping, inclusion rule, comparisons and analysis, was written down before the evaluation was run and is published with the code. We used all 3,200 images of its three official parts and kept an image only if it carried exactly one disease label that maps to our classes, or no label (healthy). The mapping was: normal to healthy, DR to diabetic retinopathy, MYA to myopia, MS to macular scar, CSR to central serous chorioretinopathy, ODE to disc edema, RP to retinitis pigmentosa, and ODC (optic disc cupping) to glaucoma. Optic disc cupping is a sign of glaucoma rather than a diagnosis, so we repeated every comparison without these images. The same overlap check as above removed 21 images (none byte-identical), leaving 1,434. The primary comparison was R1 against the full single model, with R2 against both as secondary comparisons. Before scoring, each checkpoint was re-run on the internal test images and had to reproduce at least 99\% of its saved predictions; all did (agreement 0.998 to 1.000). The seed-0 checkpoint of R1 had been deleted to save disk space before this evaluation was planned, so R1 is represented by seeds 1 and 2, and its comparisons use those two seeds.
+
+\subsection{Model}
+The full model has two ImageNet-pretrained branches, ResNet50 \cite{he2016} and ViT-B/16 \cite{dosovitskiy2021}. The pooled ResNet50 vector (2,048 values) and the ViT class token (768 values) are each projected to 512 dimensions and treated as two tokens. A four-head self-attention layer with a residual connection and layer normalisation mixes them, and the mean of the two tokens is passed to a linear classifier. The concatenation variant replaces attention with layer normalisation and a linear layer on the joined vectors. Single-branch variants use one projected vector.
+
+\subsection{Training}
+Training crops were resized to $224\times224$. For validation and testing, the shorter side was resized to 256 and the central $224\times224$ region was used. Training used AdamW \cite{loshchilov2019} with a learning rate of $10^{-4}$ and weight decay of $10^{-4}$, cosine decay over 15 epochs, batch size 8, gradient clipping at 1.0, mixed precision, and early stopping after four epochs without improvement in validation accuracy. Online augmentation was random resized cropping (scale 0.8 to 1.0), horizontal flipping, rotation up to 15 degrees and colour jitter. Where stated, we used class-balanced sampling and an exponential moving average of the weights (decay 0.999). Checkpoints were chosen on validation accuracy. Models were trained on Kaggle with an NVIDIA T4 accelerator setting, PyTorch 2.11.0 and torchvision 0.26.0.
+
+\subsection{Ablation variants}
+The build-up starts from single branches trained on originals and adds, in turn, the second branch with concatenation, attention fusion, augmented copies, class padding, balanced sampling, weight averaging, horizontal-flip averaging at test time, and a three-fold ensemble. The leave-one-out variants remove attention, either branch, or the sampler from the full single model. Swin-T \cite{liu2021} and VGG16 \cite{simonyan2015} were trained with the same recipe as baselines.
+
+Two further variants address the external drop. R1 crops each image to the fundus disc, resizes it to $256\times256$ and computes $4I-4G(I)+128$, where $G$ is a Gaussian blur with a standard deviation of 1/30 of the image width. Pixels outside 95\% of the disc radius are set to 128. The same steps are used in training and testing, and are intended to reduce illumination and colour differences. R2 adds stronger cropping, rotation, colour jitter, blur, sharpening and contrast augmentation to R1. We designed both after seeing poor results on Kaggle EDC.
+
+\subsection{Statistical analysis}
+Models were compared on identical images with the exact McNemar test \cite{mcnemar1947}. $P$ values were corrected by the Holm method \cite{holm1979} within each test set. Confidence intervals for accuracy differences come from 2,000 paired bootstrap resamples. Calibration is summarised by the expected calibration error \cite{naeini2015} with 15 bins. The main comparison uses one training seed. Four variants (attention with and without augmented copies, the full single model and R1) were trained again with further seeds. For the full single model, seed 0 is the first-fold member of the ensemble; its other seeds were trained separately with the same recipe.
+
+\subsection{Use of artificial intelligence tools}
+An AI assistant (Claude, Anthropic) was used to write and debug the training and analysis code, to run the statistical analyses on saved model outputs, and to draft and edit the manuscript text. The author designed the study, checked every reported number against the saved outputs, and takes responsibility for the content.
+
+\subsection{Visual explanations}
+We compared the full single model with R2 on the 441 clean images. For the ResNet50 branch we used Grad-CAM++ \cite{chattopadhay2018} on the last convolutional block, for the predicted class. For the ViT branch we used the attention of the class token in the last encoder layer, averaged over heads. To test whether the highlighted areas affect the prediction, we blurred the 20\% of pixels with the highest map values and recorded the fall in the predicted-class probability. As a control we blurred a region of the same shape moved to another position, averaged over four random shifts. The differences were tested with the Wilcoxon signed-rank test. Moved regions can fall partly on the empty background, which makes the control easier to beat.
+
+\section{Results}
+\begin{table}[t]
+\centering
+\caption{All variants, training seed 0. ``Clean'' test images have no exact copy in the training and validation pool; ``conflicting'' images have one under another label. Rows marked + add one component to the row above. External accuracy is restricted to the classes present in each set. ECE: expected calibration error.}\label{tab:main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{4}{c}{Clean internal ($n=441$)} & Conflicting & JSIEC & Kaggle EDC \\
+\cmidrule(lr){2-5}
+Variant & Accuracy & 95\% CI & Macro F1 & ECE & ($n=90$) & ($n=386$) & ($n=3{,}159$) \\
+\midrule
+ResNet50, originals only & 0.839 & 0.803--0.873 & 0.847 & 0.098 & 0.267 & 0.630 & 0.389 \\
+ViT-B/16, originals only & 0.871 & 0.839--0.902 & 0.874 & 0.057 & 0.367 & 0.536 & 0.341 \\
+Concatenation, originals only & 0.823 & 0.789--0.859 & 0.812 & 0.043 & 0.478 & 0.624 & 0.368 \\
+Attention, originals only & 0.844 & 0.810--0.878 & 0.856 & 0.071 & 0.300 & 0.593 & 0.382 \\
+\quad + augmented copies & 0.914 & 0.887--0.941 & 0.919 & 0.052 & 0.278 & 0.583 & 0.411 \\
+\quad + class padding & 0.909 & 0.882--0.934 & 0.911 & 0.066 & 0.267 & 0.619 & 0.408 \\
+\quad + balanced sampling & 0.907 & 0.880--0.934 & 0.921 & 0.070 & 0.222 & 0.611 & 0.413 \\
+\quad + weight averaging (full single model) & 0.905 & 0.878--0.932 & 0.919 & 0.072 & 0.300 & 0.632 & 0.395 \\
+\quad + flip averaging & 0.900 & 0.871--0.927 & 0.904 & 0.060 & 0.278 & 0.630 & 0.398 \\
+\quad + three-fold ensemble & 0.918 & 0.893--0.943 & 0.931 & 0.051 & 0.322 & 0.648 & 0.402 \\
+\midrule
+Full model, concatenation for attention & 0.909 & 0.882--0.937 & 0.930 & 0.062 & 0.244 & 0.606 & 0.383 \\
+Full model without ViT (ResNet50) & 0.902 & 0.875--0.932 & 0.913 & 0.075 & 0.300 & 0.627 & 0.412 \\
+Full model without ResNet50 (ViT-B/16) & 0.912 & 0.884--0.939 & 0.923 & 0.066 & 0.300 & 0.624 & 0.349 \\
+Full model without balanced sampling & 0.902 & 0.873--0.930 & 0.914 & 0.066 & 0.300 & 0.622 & 0.405 \\
+\midrule
+Swin-T & 0.893 & 0.864--0.921 & 0.904 & 0.077 & 0.322 & 0.609 & 0.394 \\
+VGG16 & 0.850 & 0.816--0.882 & 0.851 & 0.060 & 0.456 & 0.666 & 0.402 \\
+\midrule
+R1: normalisation & 0.907 & 0.878--0.934 & 0.920 & 0.064 & 0.256 & 0.687 & 0.431 \\
+R2: normalisation and strong augmentation & 0.918 & 0.891--0.943 & 0.934 & 0.057 & 0.222 & 0.705 & 0.432 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Internal test}
+Table~\ref{tab:main} gives the results for every variant. The full single model scored 0.905 on clean images and 0.300 on conflicting ones. For 68.9\% of the conflicting images it predicted a label that the same pixels carry in the training and validation pool. Scoring all 531 images together gave 0.802, about ten points below the clean result. The conflicting images may also be harder to diagnose, so the difference should not be attributed to duplication alone.
+
+On clean images, adding augmented copies was the only step of the build-up with a significant gain (7.0 points, 95\% CI 3.6 to 10.7, corrected $p=0.002$). Class padding, balanced sampling, weight averaging and flip averaging each changed accuracy by less than half a point. The ensemble gained 1.8 points over the single model with flip averaging, which was not significant after correction ($p=0.58$). In the leave-one-out tests, replacing attention, removing either branch or removing balanced sampling changed accuracy by less than one point. Swin-T, with a quarter of the parameters, did not differ detectably from the full model ($-1.1$ points, corrected $p=1$). VGG16 was worse (5.4 points, corrected $p=0.036$). R1 and R2 did not differ from the full single model (corrected $p=1$ for both).
+
+\subsection{External test}
+Accuracy fell sharply outside the development data. The full single model scored 0.632 on JSIEC and 0.395 on Kaggle EDC. Always predicting diabetic retinopathy, the largest class in Kaggle EDC, would score 0.347.
+
+Normalisation alone (R1) raised accuracy on Kaggle EDC by 3.5 points (95\% CI 2.1 to 5.0, corrected $p<0.001$). On JSIEC the gain was 5.4 points (95\% CI 0.8 to 9.8), but it was not significant after correction ($p=0.50$). R2, which adds stronger augmentation to R1, was better than the full single model on both sets: by 7.3 points on JSIEC (95\% CI 3.1 to 11.2, corrected $p=0.019$) and by 3.7 points on Kaggle EDC (95\% CI 2.3 to 5.2, corrected $p<0.001$). R2 did not differ detectably from R1 on either set (corrected $p=1$).
+
+Fusion gave no general external advantage. No leave-one-out change was significant on JSIEC. On Kaggle EDC, removing ResNet50 lowered accuracy by 4.6 points (corrected $p<0.001$), whereas removing the ViT branch did not change it significantly ($+1.7$ points, corrected $p=0.091$). 
+Table~\ref{tab:class} shows where the accuracy was lost. The full single model recognised 98.6\% of diabetic retinopathy images in the internal test and 80.6\% in JSIEC, but only 15.1\% in Kaggle EDC. It labelled 2,338 of the 3,159 Kaggle EDC images as glaucoma, although 1,000 carry that label. With R1 the number fell to 1,910. Within the internal test, glaucoma and myopia had the lowest F1 scores. Both are also involved in the most frequent label conflicts.
+
+\begin{table}[t]
+\centering
+\caption{Results by class, seed 0. External recall is restricted to the classes present in each set. Classes with few images give unstable estimates.}\label{tab:class}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrccccccc}
+\toprule
+ & \multicolumn{4}{c}{Clean internal, full model} & \multicolumn{2}{c}{JSIEC recall} & \multicolumn{2}{c}{Kaggle EDC recall} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Class & $n$ & Precision & Recall & F1 & Full & R1 & Full & R1 \\
+\midrule
+Central serous chorioretinopathy & 8 & 0.875 & 0.875 & 0.875 & 0.857 & 1.000 & -- & -- \\
+Diabetic retinopathy & 143 & 0.993 & 0.986 & 0.989 & 0.806 & 0.816 & 0.151 & 0.180 \\
+Disc edema & 11 & 0.917 & 1.000 & 0.957 & 0.692 & 0.923 & -- & -- \\
+Glaucoma & 102 & 0.870 & 0.784 & 0.825 & 0.615 & 0.846 & 0.864 & 0.773 \\
+Healthy & 82 & 0.867 & 0.878 & 0.873 & 0.324 & 0.595 & 0.206 & 0.367 \\
+Macular scar & 36 & 0.943 & 0.917 & 0.930 & 0.338 & 0.554 & -- & -- \\
+Myopia & 33 & 0.682 & 0.909 & 0.779 & 0.926 & 0.593 & -- & -- \\
+Pterygium & 2 & 1.000 & 1.000 & 1.000 & -- & -- & -- & -- \\
+Retinal detachment & 11 & 1.000 & 1.000 & 1.000 & 0.446 & 0.536 & -- & -- \\
+Retinitis pigmentosa & 13 & 1.000 & 0.923 & 0.960 & 0.909 & 0.864 & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Repeated training}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{Fig2.pdf}
+\caption{Accuracy of each training seed (dots) and the mean (line). S3: attention fusion on originals; S4: with augmented copies; S6: full single model; R1: normalisation; R2: normalisation and strong augmentation. The number of seeds is in brackets.}\label{fig:seeds}
+\end{figure}
+
+Figure~\ref{fig:seeds} shows each repeated run. Over three seeds, R1 was more accurate than the full single model on Kaggle EDC every time (by 3.5, 0.9 and 5.4 points; mean accuracy 0.436 against 0.403). The mean gain was 3.3 points (95\% CI 2.3 to 4.3). On JSIEC the gain was positive for two seeds of three (5.4, $-1.0$ and 9.3 points), with a mean of 4.6 points (95\% CI 1.6 to 7.5). On clean internal images the mean difference was 0.5 points (95\% CI $-1.0$ to 1.9). These intervals come from resampling images after averaging over seeds. They do not include the variation between training runs, which was large relative to the gains.
+
+Adding augmented copies raised clean internal accuracy in all three seeds (by 7.0, 4.5 and 2.7 points; mean 4.8 points, 95\% CI 2.5 to 7.1). The gain shrank with seed 2 because the model without augmented copies scored higher with that seed (0.898). Augmented copies also raised Kaggle EDC accuracy in every seed (mean 2.1 points, 95\% CI 1.3 to 2.9), but not consistently on JSIEC (mean 0.8 points, 95\% CI $-1.8$ to 3.4). R2 behaved like R1. Against the full single model it gained 3.1 points on Kaggle EDC (95\% CI 2.1 to 4.2) and 3.9 points on JSIEC (95\% CI 1.2 to 6.7). Against R1 the mean differences were $-0.2$ points on Kaggle EDC, $-0.7$ on JSIEC and 0.1 on clean images, and every interval included zero. The small single-seed lead of R2 over R1 (Table~\ref{tab:main}) therefore did not hold up when training was repeated.
+
+\subsection{Held-out dataset}
+\begin{table}[t]
+\centering
+\caption{Accuracy on RFMiD ($n=1{,}434$; without glaucoma, $n=1{,}281$), a dataset not used in development. Mean $\pm$ SD over seeds (full single model and R2: three seeds; R1: seeds 1 and 2). Differences use the seeds both models share; 95\% CI from a paired bootstrap over images.}\label{tab:rfmid}
+\small
+\begin{tabular}{lcc}
+\toprule
+ & All mapped classes & Without glaucoma (ODC) \\
+\midrule
+\multicolumn{3}{l}{\emph{Accuracy, mean $\pm$ SD over seeds}}\\
+Full single model (S6) & 0.579 $\pm$ 0.023 & 0.640 $\pm$ 0.033 \\
+R1: normalisation & 0.629 $\pm$ 0.027 & 0.680 $\pm$ 0.048 \\
+R2: normalisation and strong augmentation & 0.569 $\pm$ 0.020 & 0.593 $\pm$ 0.030 \\
+\midrule
+\multicolumn{3}{l}{\emph{Difference in points, mean over seeds [95\% CI]}}\\
+R1 $-$ Full single model & +3.7 [+1.9, +5.5] & +2.5 [+0.6, +4.5] \\
+R2 $-$ Full single model & -1.0 [-2.7, +0.6] & -4.7 [-6.6, -2.8] \\
+R2 $-$ R1 & -4.9 [-6.4, -3.5] & -7.2 [-8.9, -5.6] \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+Table~\ref{tab:rfmid} gives the results. In the primary comparison, R1 was more accurate than the full single model in both shared seeds (by 4.6 and 2.9 points; mean 3.7 points, 95\% CI 1.9 to 5.5; McNemar $p<0.001$ for seed 1). Without the glaucoma images the gain was 2.5 points (95\% CI 0.6 to 4.5). R2 did not differ detectably from the full single model ($-1.0$ points, 95\% CI $-2.7$ to 0.6) and was less accurate than R1 ($-4.9$ points, 95\% CI $-6.4$ to $-3.5$). Without the glaucoma images R2 was also less accurate than the full single model ($-4.7$ points, 95\% CI $-6.6$ to $-2.8$). Accuracy on RFMiD (0.58 to 0.63) lay between that on JSIEC and on Kaggle EDC.
+
+\subsection{Visual explanations}
+\begin{table}[t]
+\centering
+\caption{Fall in predicted-class probability after blurring the most salient 20\% of pixels, compared with a region of the same shape moved elsewhere (441 clean images, seed 0).}\label{tab:xai}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llccc}
+\toprule
+Model & Map & Salient & Moved & Difference (95\% CI) \\
+\midrule
+Full single model & Grad-CAM++ & 0.343 & 0.040 & 0.303 (0.265 to 0.341) \\
+ & ViT attention & 0.080 & 0.100 & $-0.020$ ($-0.043$ to 0.003) \\
+R2 & Grad-CAM++ & 0.448 & 0.068 & 0.380 (0.342 to 0.420) \\
+ & ViT attention & 0.418 & 0.176 & 0.242 (0.211 to 0.274) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{Fig3.jpg}
+\caption{Explanations for one clean test image per class that both models classified correctly, chosen at the median confidence of the full single model. Left three columns: full single model. Right three columns: R2. Numbers are predicted probabilities.}\label{fig:xai}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{Fig4.jpg}
+\caption{The five clean test images that both models misclassified with the highest confidence from the full single model. The dataset label is on the left and the predicted class is above each image.}\label{fig:err}
+\end{figure}
+
+Blurring the Grad-CAM++ region reduced confidence far more than blurring the moved region in both models (Table~\ref{tab:xai}). The ViT attention map of the full single model was no better than the moved region. In the examples it covers nearly the whole fundus (Figure~\ref{fig:xai}), so it does not show what the model used. After normalisation and strong augmentation, attention was more focused and the highlighted areas did affect the prediction.
+
+In the selected examples, Grad-CAM++ covered the optic disc in disc edema and the pigmented area in retinitis pigmentosa. Other maps are harder to justify: in the glaucoma example the strongest response lies away from the optic disc, and in the pterygium example it lies on the iris and pupil. The errors in Figure~\ref{fig:err} were made with high confidence, and in several the models focused on the disc. Some may reflect labelling errors, which we cannot resolve without expert review.
+
+\section{Discussion}
+
+\subsection{Conflicting labels and internal accuracy}
+Keeping duplicates together is a standard safeguard against leakage, but here it was applied within each class and missed copies filed under another class. The effect ran opposite to ordinary leakage. Shared images with the same label in training and test data tend to raise measured accuracy \cite{tampu2022}, whereas our shared images carried a different label, and accuracy on them was low. For about two thirds of these images the model predicted a label the same pixels had in the training and validation pool. Low accuracy on them therefore says little about diagnostic skill, because we do not know which label is correct. We suggest grouping by image content alone, before class is considered, and reporting conflicting images separately.
+
+\subsection{Which components helped}
+Adding augmented copies gave the only significant internal gain. It also gave the model more images per epoch, and therefore more weight updates over the same number of epochs, so the gain cannot be attributed to image variety alone. We detected no benefit from fusion over ResNet50 or ViT-B/16 alone. With 441 images and one seed, small differences would go undetected, so this is not evidence that the models are equivalent. It is in line with the similar performance across model families reported by Khan and Biswas \cite{khan2026}. The fusion model has 111.8 million parameters, against 24.6 million for ResNet50 alone and 27.9 million for Swin-T. On present evidence, the extra cost of a second backbone is not justified for this task.
+
+\subsection{Performance on other datasets}
+Internal accuracy did not identify the variant that worked best elsewhere. Normalisation (R1) made no detectable difference on clean internal images, yet over three seeds it improved Kaggle EDC accuracy in every run and JSIEC accuracy in two of three. One possible reason is that it reduces reliance on camera-specific colour and illumination. The gain varied between seeds by several points, so single-run comparisons on these sets can mislead. R2 scored highest externally with one seed, but over three seeds it was no better than R1. On RFMiD, which played no part in development, normalisation again helped while strong augmentation removed the gain. The benefit therefore comes from normalisation, and the stronger augmentation, chosen after the Kaggle EDC results were known, did not carry over to a new dataset. This is the pattern expected when a design is fitted to one external set, and it shows why a dataset untouched during development is needed.
+
+The gain leaves a large gap. At a mean of 0.436 on Kaggle EDC, R1 is 8.9 points above always predicting the largest class, and no variant is suitable for clinical use. Differences in cameras, patients and labelling criteria could all contribute, and our data cannot separate them. The mapping of JSIEC maculopathy to macular scar and of possible glaucoma to glaucoma adds further label mismatch.
+
+\subsection{Explanations}
+A heatmap can look plausible without describing what drives a prediction. The attention map of the full single model failed a simple masking test, whereas Grad-CAM++ passed it. Passing shows that the region matters to the model. It does not show that the region is clinically correct, and no ophthalmologist has reviewed the maps. We suggest reporting a masking test alongside any heatmap in this setting.
+
+\subsection{Limitations}
+The internal test images were scored repeatedly while earlier versions of the model were developed, so internal results may be optimistic. Both JSIEC and Kaggle EDC also informed development, because R1 and R2 were designed after their results were known. RFMiD did not, but on RFMiD R1 rests on two seeds, glaucoma is represented by a related sign, and macular scar and retinitis pigmentosa have only 12 and 8 images. The training data still contain conflicting labels, and we cannot say which label is correct without expert review. Finally, most variants were trained with one seed (five with three), patient identity is unknown, and several classes have very few independent test images.
+
+\section{Conclusions}
+On this dataset, the handling of conflicting duplicates changed measured accuracy more than any architectural choice we tested. Adding augmented copies helped on internal images, and normalisation improved accuracy on Kaggle EDC in each of three training runs and on RFMiD, a dataset held out from development. Combining a CNN with a transformer gave no detectable benefit. External accuracy remained too low for clinical use. Future work should have the conflicting images relabelled by experts and test normalisation on further held-out datasets with more seeds.
+
+\FloatBarrier
+\section*{Data availability}
+All four image datasets are public \cite{sharmin2024,cen2021,edc,pachade2021} and are not redistributed. Code, the image split, the list of 464 conflicting duplicate groups, the held-out evaluation protocol and the analysis scripts are available at \url{https://github.com/mdimamhosen/eye-disease-conflicting-duplicates} (MIT licence) and archived at \url{https://doi.org/10.5281/zenodo.25441453}.
+
+\begin{thebibliography}{99}
+\bibitem{sharmin2024} Sharmin S, Rashid MR, Khatun T, Hasan MZ, Uddin MS, Marzia: A dataset of color fundus images for the detection and classification of eye diseases. Data Brief 57:110979, 2024. \url{https://doi.org/10.1016/j.dib.2024.110979}
+\bibitem{rieck2025} Rieck C, Eisentraut L, Buettner R: Broad-spectrum eye disease classification using a deep learning-based tailored software lens. PLoS One 20:e0335419, 2025. \url{https://doi.org/10.1371/journal.pone.0335419}
+\bibitem{gu2025} Gu P, Yao T, He M, Duan F, Liu F, Peng R, Ge B: SwinECAT: a transformer-based fundus disease classification model with shifted window attention and efficient channel attention. arXiv:2507.21922, 2025
+\bibitem{cheng2026} Cheng Y, Pan Y, Zhang G, Wu W, Ge Y, Wang J: Advanced retinal disease detection using RHT-Net: a hybrid deep learning approach with augmented fundus imaging. Front Physiol 17:1837336, 2026. \url{https://doi.org/10.3389/fphys.2026.1837336}
+\bibitem{tampu2022} Tampu IE, Eklund A, Haj-Hosseini N: Inflation of test accuracy due to data leakage in deep learning-based classification of OCT images. Sci Data 9:580, 2022. \url{https://doi.org/10.1038/s41597-022-01618-6}
+\bibitem{kapoor2023} Kapoor S, Narayanan A: Leakage and the reproducibility crisis in machine-learning-based science. Patterns 4:100804, 2023. \url{https://doi.org/10.1016/j.patter.2023.100804}
+\bibitem{northcutt2021} Northcutt CG, Athalye A, Mueller J: Pervasive label errors in test sets destabilize machine learning benchmarks. In: Proceedings of the Neural Information Processing Systems Track on Datasets and Benchmarks, 2021. arXiv:2103.14749
+\bibitem{sourav2026} Sourav IH, Miti MJ, Mony MJI: Data-quality-aware fundus classification with anatomy-guided glaucoma assessment and cross-dataset evaluation. arXiv:2611.29834, 2026
+\bibitem{khan2026} Khan MAA, Biswas S: Comparative analysis of CNN, Transformer, and Mamba-based models for automated eye disease classification from fundus images. PLoS One 21:e0360171, 2026. \url{https://doi.org/10.1371/journal.pone.0360171}
+\bibitem{cen2021} Cen LP, Ji J, Lin JW, et al.: Automatic detection of 39 fundus diseases and conditions in retinal photographs using deep neural networks. Nat Commun 12:4828, 2021. \url{https://doi.org/10.1038/s41467-021-25138-w}
+\bibitem{edc} gunavenkatdoddi: Eye diseases classification (Kaggle dataset). Available at \url{https://www.kaggle.com/datasets/gunavenkatdoddi/eye-diseases-classification}. Accessed 14 December 2026
+\bibitem{pachade2021} Pachade S, Porwal P, Thulkar D, Kokare M, Deshmukh G, Sahasrabuddhe V, Giancardo L, Quellec G, M\'eriaudeau F: Retinal Fundus Multi-Disease Image Dataset (RFMiD): a dataset for multi-disease detection research. Data 6:14, 2021. \url{https://doi.org/10.3390/data6020014}
+\bibitem{he2016} He K, Zhang X, Ren S, Sun J: Deep residual learning for image recognition. In: Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, 2016, pp 770--778. \url{https://doi.org/10.1109/CVPR.2016.90}
+\bibitem{dosovitskiy2021} Dosovitskiy A, Beyer L, Kolesnikov A, Weissenborn D, et al.: An image is worth 16x16 words: transformers for image recognition at scale. arXiv:2010.11929, 2020
+\bibitem{loshchilov2019} Loshchilov I, Hutter F: Decoupled weight decay regularization. arXiv:1711.05101, 2017
+\bibitem{liu2021} Liu Z, Lin Y, Cao Y, Hu H, et al.: Swin Transformer: hierarchical vision transformer using shifted windows. In: Proceedings of the IEEE/CVF International Conference on Computer Vision, 2021, pp 9992--10002. \url{https://doi.org/10.1109/ICCV48922.2021.00986}
+\bibitem{simonyan2015} Simonyan K, Zisserman A: Very deep convolutional networks for large-scale image recognition. arXiv:1409.1556, 2014
+\bibitem{mcnemar1947} McNemar Q: Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika 12:153--157, 1947. \url{https://doi.org/10.1007/BF02295996}
+\bibitem{holm1979} Holm S: A simple sequentially rejective multiple test procedure. Scand J Stat 6:65--70, 1979
+\bibitem{naeini2015} Pakdaman Naeini M, Cooper G, Hauskrecht M: Obtaining well calibrated probabilities using Bayesian binning. In: Proceedings of the AAAI Conference on Artificial Intelligence 29, 2015. \url{https://doi.org/10.1609/aaai.v29i1.9602}
+\bibitem{chattopadhay2018} Chattopadhay A, Sarkar A, Howlader P, Balasubramanian VN: Grad-CAM++: generalized gradient-based visual explanations for deep convolutional networks. In: Proceedings of the IEEE Winter Conference on Applications of Computer Vision, 2018, pp 839--847. \url{https://doi.org/10.1109/WACV.2018.00097}
+\end{thebibliography}
+\end{document}

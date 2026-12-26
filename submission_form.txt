@@ -1,0 +1,11 @@
+TITLE
+Conflicting duplicate labels and external validity in ten-class fundus image classification: an ablation study with a held-out test set
+
+ABSTRACT
+Published accuracies on the ten-class Eye Disease Image Dataset are hard to compare, because studies differ in classes, splits and use of augmented copies. We trained a fusion of a residual network (ResNet50) and a Vision Transformer (ViT-B/16), and its variants on one fixed split, and scored each on an internal test set and two external datasets (n = 386 and n = 3,159). The dataset holds 464 groups of identical images filed under different classes, and 90 of our 531 internal test images had such a copy in the training pool. The full model scored 0.905 on the 441 unaffected images and 0.300 on the other 90. Adding augmented copies was the only component with a significant internal gain (7.0 percentage points, Holm-corrected p = 0.002; mean 4.8 points over three training seeds), and fusion gave no detectable benefit over either backbone. Fundus cropping with illumination normalisation left internal accuracy unchanged but raised accuracy on the larger external set in each of three seeds (mean 0.403 to 0.436). Under a protocol fixed before evaluation, we confirmed this on the Retinal Fundus Multi-disease Image Dataset (n = 1,434), which is expert-labelled and played no part in development. Normalisation raised accuracy from 0.580 to 0.629 (3.7 points, 95% confidence interval 1.9 to 5.5), whereas a stronger augmentation chosen after earlier external results did not transfer. On this dataset, the handling of conflicting duplicates changed measured accuracy more than the architecture did, and internal accuracy did not identify the variant that worked best elsewhere.
+
+KEYWORDS
+Fundus photography; Label noise; Data leakage; External validation; Deep learning; Ablation study
+
+ARTICLE TYPE
+Original research (hypothesis-driven research and results)
