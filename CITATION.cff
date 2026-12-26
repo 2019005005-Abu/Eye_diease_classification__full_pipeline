@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this code or the conflict-group list, please cite it as below."
+title: "Conflicting duplicates in the Eye Disease Image Dataset: code, split, and held-out evaluation"
+authors:
+  - family-names: Hosen
+    given-names: Md Imam
+    orcid: "https://orcid.org/0009-0009-4855-0750"
+    affiliation: "Department of Computer Science and Engineering, University of Barishal, Barishal, Bangladesh"
+license: MIT
+repository-code: "https://github.com/mdimamhosen/eye-disease-conflicting-duplicates"
+keywords:
+  - fundus photography
+  - label noise
+  - data leakage
+  - external validation
