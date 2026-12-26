@@ -1,0 +1,13 @@
+dataset,class_name,n_mapped,n_kept,status,note
+RFMiD,Central Serous Chorioretinopathy Color Fundus,54,54,mapped,
+RFMiD,Diabetic Retinopathy,401,392,mapped,
+RFMiD,Disc Edema,81,81,mapped,
+RFMiD,Glaucoma,155,153,mapped,"RFMiD ODC (optic disc cupping), a glaucoma sign"
+RFMiD,Healthy,669,659,mapped,
+RFMiD,Macular Scar,12,12,mapped,
+RFMiD,Myopia,75,75,mapped,
+RFMiD,Pterygium,0,0,not in dataset,
+RFMiD,Retinal Detachment,0,0,not in dataset,
+RFMiD,Retinitis Pigmentosa,8,8,mapped,
+RFMiD,_overlap_with_DS2,21,0,removed,md5 or pHash<= 4
+RFMiD,_external_duplicates_or_conflicts,0,0,removed,duplicate md5 inside external set

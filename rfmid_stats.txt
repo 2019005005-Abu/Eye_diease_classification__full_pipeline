@@ -1,0 +1,38 @@
+RFMiD held-out evaluation, n = 1434 single-label images
+class counts: Central Serous Chorioretinopathy Color Fundus=54, Diabetic Retinopathy=392, Disc Edema=81, Glaucoma=153, Healthy=659, Macular Scar=12, Myopia=75, Retinitis Pigmentosa=8
+checkpoint verification (internal prediction agreement): R1_fundus_prep/s1=1.0, R1_fundus_prep/s2=1.0, R2_robust/s0=0.9981167608286252, R2_robust/s1=1.0, R2_robust/s2=1.0, S6_ema/s0=1.0, S6_ema/s1=1.0, S6_ema/s2=1.0, S8_gkf_ensemble/s0=1.0
+seeds per run: S6_ema=[0, 1, 2], R1_fundus_prep=[1, 2], R2_robust=[0, 1, 2]
+
+[all] n=1434
+  R1_fundus_prep   s1 acc=0.6478 macroF1=0.5964
+  R1_fundus_prep   s2 acc=0.6102 macroF1=0.5700
+  R2_robust        s0 acc=0.5467 macroF1=0.5476
+  R2_robust        s1 acc=0.5739 macroF1=0.5839
+  R2_robust        s2 acc=0.5865 macroF1=0.5575
+  S6_ema           s0 acc=0.5551 macroF1=0.5575
+  S6_ema           s1 acc=0.6018 macroF1=0.5825
+  S6_ema           s2 acc=0.5816 macroF1=0.5757
+  S8_gkf_ensemble  s0 acc=0.5690 macroF1=0.5800
+  S6_ema           mean/sd 0.5795 0.0234
+  R1_fundus_prep   mean/sd 0.6290 0.0266
+  R2_robust        mean/sd 0.5690 0.0203
+  R1_fundus_prep-S6_ema seeds [1, 2]: s1:+4.60 s2:+2.86 | mean +3.73 [+1.92, +5.47] | seed1 McNemar p=6.22e-05
+  R2_robust-S6_ema seeds [0, 1, 2]: s0:-0.84 s1:-2.79 s2:+0.49 | mean -1.05 [-2.70, +0.60] | seed0 McNemar p=0.474
+  R2_robust-R1_fundus_prep seeds [1, 2]: s1:-7.39 s2:-2.37 | mean -4.88 [-6.42, -3.45] | seed1 McNemar p=1.09e-12
+
+[no_glaucoma] n=1281
+  R1_fundus_prep   s1 acc=0.7135 macroF1=0.6097
+  R1_fundus_prep   s2 acc=0.6456 macroF1=0.5756
+  R2_robust        s0 acc=0.5644 macroF1=0.5594
+  R2_robust        s1 acc=0.5909 macroF1=0.5915
+  R2_robust        s2 acc=0.6245 macroF1=0.5741
+  S6_ema           s0 acc=0.6112 macroF1=0.5816
+  S6_ema           s1 acc=0.6760 macroF1=0.6154
+  S6_ema           s2 acc=0.6331 macroF1=0.5743
+  S8_gkf_ensemble  s0 acc=0.6058 macroF1=0.5887
+  S6_ema           mean/sd 0.6401 0.0330
+  R1_fundus_prep   mean/sd 0.6795 0.0480
+  R2_robust        mean/sd 0.5933 0.0301
+  R1_fundus_prep-S6_ema seeds [1, 2]: s1:+3.75 s2:+1.25 | mean +2.50 [+0.62, +4.53] | seed1 McNemar p=0.00415
+  R2_robust-S6_ema seeds [0, 1, 2]: s0:-4.68 s1:-8.51 s2:-0.86 | mean -4.68 [-6.56, -2.84] | seed0 McNemar p=0.000158
+  R2_robust-R1_fundus_prep seeds [1, 2]: s1:-12.26 s2:-2.11 | mean -7.18 [-8.86, -5.62] | seed1 McNemar p=4.13e-26
