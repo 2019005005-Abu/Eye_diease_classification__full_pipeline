@@ -1,0 +1,157 @@
+{
+  "model": "resnet50+vit_b_16 10-class GroupKFold ensemble (Glaucoma kept)",
+  "dropped_class": null,
+  "num_classes": 10,
+  "n_splits": 3,
+  "fold_infos": [
+    {
+      "fold": 0,
+      "best_acc": 0.9291382586341791,
+      "best_epoch": 13,
+      "epochs_run": 15
+    },
+    {
+      "fold": 1,
+      "best_acc": 0.9272381803956633,
+      "best_epoch": 10,
+      "epochs_run": 14
+    },
+    {
+      "fold": 2,
+      "best_acc": 0.9293617972504751,
+      "best_epoch": 15,
+      "epochs_run": 15
+    }
+  ],
+  "paper_test_accuracy": 0.8875,
+  "paper_test_macro_f1": 0.8884610593693096,
+  "original_test_accuracy": 0.8173258003766478,
+  "original_test_macro_f1": 0.833715027870289,
+  "paper_per_class": {
+    "Central Serous Chorioretinopathy Color Fundus": {
+      "precision": 0.9464285714285714,
+      "recall": 0.795,
+      "f1": 0.8641304347826086,
+      "support": 200
+    },
+    "Diabetic Retinopathy": {
+      "precision": 0.8761467889908257,
+      "recall": 0.955,
+      "f1": 0.9138755980861244,
+      "support": 200
+    },
+    "Disc Edema": {
+      "precision": 0.9803921568627451,
+      "recall": 1.0,
+      "f1": 0.9900990099009901,
+      "support": 200
+    },
+    "Glaucoma": {
+      "precision": 0.6651982378854625,
+      "recall": 0.755,
+      "f1": 0.7072599531615925,
+      "support": 200
+    },
+    "Healthy": {
+      "precision": 0.8548387096774194,
+      "recall": 0.795,
+      "f1": 0.8238341968911918,
+      "support": 200
+    },
+    "Macular Scar": {
+      "precision": 0.8341708542713567,
+      "recall": 0.83,
+      "f1": 0.8320802005012531,
+      "support": 200
+    },
+    "Myopia": {
+      "precision": 0.7799043062200957,
+      "recall": 0.815,
+      "f1": 0.7970660146699267,
+      "support": 200
+    },
+    "Pterygium": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 200
+    },
+    "Retinal Detachment": {
+      "precision": 0.9900990099009901,
+      "recall": 1.0,
+      "f1": 0.9950248756218906,
+      "support": 200
+    },
+    "Retinitis Pigmentosa": {
+      "precision": 0.9946524064171123,
+      "recall": 0.93,
+      "f1": 0.9612403100775194,
+      "support": 200
+    }
+  },
+  "original_per_class": {
+    "Central Serous Chorioretinopathy Color Fundus": {
+      "precision": 0.7777777777777778,
+      "recall": 0.7,
+      "f1": 0.7368421052631579,
+      "support": 10
+    },
+    "Diabetic Retinopathy": {
+      "precision": 0.9724137931034482,
+      "recall": 0.9337748344370861,
+      "f1": 0.9527027027027027,
+      "support": 151
+    },
+    "Disc Edema": {
+      "precision": 0.7058823529411765,
+      "recall": 1.0,
+      "f1": 0.8275862068965517,
+      "support": 12
+    },
+    "Glaucoma": {
+      "precision": 0.7666666666666667,
+      "recall": 0.6865671641791045,
+      "f1": 0.7244094488188977,
+      "support": 134
+    },
+    "Healthy": {
+      "precision": 0.826530612244898,
+      "recall": 0.7941176470588235,
+      "f1": 0.81,
+      "support": 102
+    },
+    "Macular Scar": {
+      "precision": 0.8181818181818182,
+      "recall": 0.8181818181818182,
+      "f1": 0.8181818181818182,
+      "support": 44
+    },
+    "Myopia": {
+      "precision": 0.5652173913043478,
+      "recall": 0.78,
+      "f1": 0.6554621848739496,
+      "support": 50
+    },
+    "Pterygium": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 2
+    },
+    "Retinal Detachment": {
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.8888888888888888,
+      "support": 12
+    },
+    "Retinitis Pigmentosa": {
+      "precision": 1.0,
+      "recall": 0.8571428571428571,
+      "f1": 0.9230769230769231,
+      "support": 14
+    }
+  },
+  "paper_test_images": 2000,
+  "original_test_images": 531,
+  "fair_vs_ds2_10class": true
+}
